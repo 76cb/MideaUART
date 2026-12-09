@@ -7,7 +7,7 @@ jobs:
   parser:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Run parser tests with address and undefined behavior sanitizers
         env:
           SANITIZE: '1'
