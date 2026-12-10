@@ -70,6 +70,10 @@ class AirConditioner : public ApplianceBase {
   float getPowerUsage() const { return this->m_powerUsage; }
   void setPowerFormat(PowerFormat format) { this->m_powerFormat = format; }
   PowerFormat getPowerFormat() const { return this->m_powerFormat; }
+  /// Cumulative energy in kWh from the Group 4 reply; NaN until a valid reading arrives.
+  float getTotalEnergyUsage() const { return this->m_totalEnergyUsage; }
+  void setEnergyFormat(PowerFormat format) { this->m_energyFormat = format; }
+  PowerFormat getEnergyFormat() const { return this->m_energyFormat; }
   Mode getMode() const { return this->m_mode; }
   SwingMode getSwingMode() const { return this->m_swingMode; }
   FanMode getFanMode() const { return this->m_fanMode; }
@@ -96,6 +100,8 @@ class AirConditioner : public ApplianceBase {
   float m_targetTemp{};
   float m_powerUsage{};
   PowerFormat m_powerFormat{POWER_FORMAT_BCD};
+  PowerFormat m_energyFormat{POWER_FORMAT_BCD};
+  float m_totalEnergyUsage{NAN};
   Display m_light{};
   Mode m_mode{Mode::MODE_OFF};
   Preset m_preset{Preset::PRESET_NONE};

@@ -149,6 +149,40 @@ void test_power_format() {
   assert(std::fabs(status.getPowerUsage() - 9.2F) < 0.001F);
   assert(std::fabs(status.getPowerUsage(ac::POWER_FORMAT_BINARY) - 14.0F) < 0.001F);
 }
+void test_total_energy() {
+  // Qlima SC4225 capture: BCD counter, 0.01 kWh steps. The last byte is the appliance's own CRC.
+  FrameData qlima({0xC1,0x21,0x01,0x44,0x00,0x06,0x67,0x53,0,0,0,0,0,0,0,0,0,0,0,0,0xA4});
+  assert(qlima.hasValidCRC());
+  auto bcd = qlima.to<ac::StatusData>();
+  assert(std::fabs(bcd.getTotalEnergyUsage() - 667.53F) < 0.001F);
+  assert(std::fabs(bcd.getTotalEnergyUsage(ac::POWER_FORMAT_BINARY) - 41966.7F) < 0.01F);
+  assert(bcd.getPowerUsage() == 0);
+  // esphome/esphome#21607 unit (dudanov/MideaUART#56): binary counter, 0.1 kWh steps.
+  FrameData binary({0xC1,0x21,0x01,0x44,0x00,0x00,0x2C,0x21,0,0,0,0,0,0,0,0,0,0,0x82,0});
+  binary.appendCRC();
+  auto bin = binary.to<ac::StatusData>();
+  assert(std::fabs(bin.getTotalEnergyUsage(ac::POWER_FORMAT_BINARY) - 1129.7F) < 0.001F);
+  assert(std::isnan(bin.getTotalEnergyUsage()));  // 0x2C is not BCD.
+  assert(std::fabs(bin.getPowerUsage(ac::POWER_FORMAT_BINARY) - 13.0F) < 0.001F);
+  for (size_t length = 0; length < 20; ++length) {
+    FrameData truncated(qlima.data(), length);
+    assert(std::isnan(truncated.to<ac::StatusData>().getTotalEnergyUsage()));
+    assert(std::isnan(truncated.to<ac::StatusData>().getTotalEnergyUsage(ac::POWER_FORMAT_BINARY)));
+  }
+  // Through the Group 4 poll: unknown until a valid reply, then kept across other groups.
+  Fixture f;
+  assert(std::isnan(f.device.getTotalEnergyUsage()));
+  f.device.power(); f.tick(); f.stream.inject(binary); f.tick();
+  assert(std::isnan(f.device.getTotalEnergyUsage()));  // BCD by default: not decodable.
+  f.device.setEnergyFormat(ac::POWER_FORMAT_BINARY);
+  f.device.power(); f.tick(); f.stream.inject(binary); f.tick();
+  assert(std::fabs(f.device.getTotalEnergyUsage() - 1129.7F) < 0.001F);
+  f.device.power(); f.tick(); f.stream.inject(group7(739)); f.tick();
+  assert(std::fabs(f.device.getTotalEnergyUsage() - 1129.7F) < 0.001F);
+  f.device.setEnergyFormat(ac::POWER_FORMAT_BCD);
+  f.stream.inject(qlima); f.tick();  // Completes the Group 4 request still pending.
+  assert(std::fabs(f.device.getTotalEnergyUsage() - 667.53F) < 0.001F);
+}
 void test_queue_and_callbacks() {
   Fixture f;
   int controls=0;
@@ -253,6 +287,7 @@ int main() {
   test_payload_validation();
   test_group4_isolation();
   test_power_format();
+  test_total_energy();
   test_queue_and_callbacks();
-  puts("PASS: Group 7 queue, timeout/recovery, validation, decoding, Group 4 isolation and priority/callback tests");
+  puts("PASS: Group 7 queue, timeout/recovery, validation, decoding, Group 4 isolation, total energy and priority/callback tests");
 }

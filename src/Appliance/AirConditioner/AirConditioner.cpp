@@ -192,11 +192,21 @@ void AirConditioner::m_getPowerUsage() {
       const auto status = data.to<StatusData>();
       if (!status.hasPowerInfo())
         return ResponseStatus::RESPONSE_WRONG;
+      bool hasUpdate = false;
       const float usage = status.getPowerUsage(this->m_powerFormat);
       if (this->m_powerUsage != usage) {
         this->m_powerUsage = usage;
-        this->sendUpdate();
+        hasUpdate = true;
       }
+      // NaN never compares equal, so compare known/unknown separately.
+      const float energy = status.getTotalEnergyUsage(this->m_energyFormat);
+      if (std::isnan(energy) != std::isnan(this->m_totalEnergyUsage) ||
+          (!std::isnan(energy) && energy != this->m_totalEnergyUsage)) {
+        this->m_totalEnergyUsage = energy;
+        hasUpdate = true;
+      }
+      if (hasUpdate)
+        this->sendUpdate();
       return ResponseStatus::RESPONSE_OK;
     }
   );
