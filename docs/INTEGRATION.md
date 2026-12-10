@@ -9,6 +9,7 @@
 | [#50](https://github.com/dudanov/MideaUART/pull/50) | C0 integrity checks | aalkon |
 | [#61](https://github.com/dudanov/MideaUART/pull/61) | Robustness and queued controls | gcormier |
 | [#56](https://github.com/dudanov/MideaUART/pull/56) | BCD/binary power format | ketanc1011 |
+| [#37](https://github.com/dudanov/MideaUART/pull/37) | Total energy counter, extended to the BCD/binary format | arturzx |
 | [#52](https://github.com/dudanov/MideaUART/pull/52) | Display light feedback, library API | pomeloy, building on rrelande's earlier [#7](https://github.com/dudanov/MideaUART/pull/7) |
 
 See also the original [MideaUART repository](https://github.com/dudanov/MideaUART).

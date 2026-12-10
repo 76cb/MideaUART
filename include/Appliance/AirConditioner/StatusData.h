@@ -118,6 +118,11 @@ class StatusData : public FrameData {
   /* POWER USAGE */
   float getPowerUsage(PowerFormat format = POWER_FORMAT_BCD) const;
 
+  /* TOTAL ENERGY */
+  /// Cumulative energy in kWh (Group 4, bytes 4-7): BCD in 0.01 kWh steps, binary in 0.1 kWh steps.
+  /// NaN if this is not a Group 4 reply, or if a BCD counter holds a non-decimal digit.
+  float getTotalEnergyUsage(PowerFormat format = POWER_FORMAT_BCD) const;
+
   void setBeeper(bool state) {
     this->m_setMask(1, true, 2);
     this->m_setMask(1, state, 64);

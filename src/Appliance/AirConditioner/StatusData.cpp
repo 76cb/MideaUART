@@ -114,6 +114,24 @@ float StatusData::getPowerUsage(PowerFormat format) const {
   return static_cast<float>(power) * 0.1F;
 }
 
+float StatusData::getTotalEnergyUsage(PowerFormat format) const {
+  if (!this->hasPowerInfo())
+    return std::numeric_limits<float>::quiet_NaN();
+  const uint8_t *p = this->m_data.data() + 4;
+  if (format == POWER_FORMAT_BINARY) {
+    const uint32_t energy = (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) | (uint32_t(p[2]) << 8) | p[3];
+    return static_cast<float>(energy) * 0.1F;
+  }
+  uint32_t energy = 0;
+  for (uint8_t i = 0; i < 4; ++i) {
+    // A non-decimal digit means the counter is not BCD: report unknown rather than a wrong total.
+    if ((p[i] >> 4) > 9 || (p[i] & 15) > 9)
+      return std::numeric_limits<float>::quiet_NaN();
+    energy = 100u * energy + bcd2u8(p[i]);
+  }
+  return static_cast<float>(energy) * 0.01F;
+}
+
 }  // namespace ac
 }  // namespace midea
 }  // namespace dudanov
